@@ -2,55 +2,63 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Amexio Shuffle Puzzle</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
       background: linear-gradient(135deg, #0a1628 0%, #1a2d4a 50%, #0a1628 100%);
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       color: #fff;
-      padding: 20px;
+      padding: 16px;
+      overflow-x: hidden;
     }
 
     h1 {
-      font-size: 2rem;
-      margin-bottom: 8px;
+      font-size: clamp(1.3rem, 5vw, 2rem);
+      margin-top: 12px;
+      margin-bottom: 4px;
       background: linear-gradient(90deg, #e8792b, #fff);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
+      text-align: center;
     }
 
     .subtitle {
       color: #8aa4c8;
-      margin-bottom: 24px;
-      font-size: 0.95rem;
+      margin-bottom: 16px;
+      font-size: clamp(0.8rem, 3vw, 0.95rem);
+      text-align: center;
     }
 
     .controls {
       display: flex;
-      gap: 12px;
-      margin-bottom: 20px;
+      gap: 10px;
+      margin-bottom: 14px;
       flex-wrap: wrap;
       justify-content: center;
+      width: 100%;
+      max-width: 400px;
     }
 
     .controls button, .controls select {
       background: rgba(255,255,255,0.1);
       color: #fff;
       border: 1px solid rgba(255,255,255,0.2);
-      padding: 10px 20px;
+      padding: 8px 18px;
       border-radius: 8px;
       cursor: pointer;
       font-size: 0.9rem;
       transition: all 0.2s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     .controls button:hover, .controls select:hover {
@@ -68,18 +76,23 @@
 
     .stats {
       display: flex;
-      gap: 30px;
-      margin-bottom: 20px;
-      font-size: 0.95rem;
+      gap: 24px;
+      margin-bottom: 14px;
+      font-size: clamp(0.8rem, 3vw, 0.95rem);
     }
 
-    .stats span {
-      color: #8aa4c8;
-    }
+    .stats span { color: #8aa4c8; }
 
     .stats strong {
       color: #e8792b;
-      font-size: 1.1rem;
+      font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+    }
+
+    #puzzle-wrapper {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      justify-content: center;
     }
 
     #puzzle-container {
@@ -88,19 +101,21 @@
       overflow: hidden;
       box-shadow: 0 0 40px rgba(232, 121, 43, 0.2), 0 0 80px rgba(0,0,0,0.5);
       border: 3px solid rgba(232, 121, 43, 0.4);
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     .tile {
       position: absolute;
       cursor: pointer;
-      transition: all 0.2s ease;
-      background-size: cover;
+      transition: left 0.15s ease, top 0.15s ease;
       background-repeat: no-repeat;
-      border: 1px solid rgba(255,255,255,0.08);
+      -webkit-tap-highlight-color: transparent;
     }
 
     .tile:hover:not(.empty) {
-      filter: brightness(1.2);
+      filter: brightness(1.15);
       z-index: 2;
     }
 
@@ -110,6 +125,47 @@
       border: 1px dashed rgba(255,255,255,0.1);
     }
 
+    /* High Scores */
+    .highscores {
+      margin-top: 16px;
+      width: 100%;
+      max-width: 400px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .highscores h3 {
+      font-size: 0.95rem;
+      color: #e8792b;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .highscores-empty {
+      color: #5a7a9e;
+      text-align: center;
+      font-size: 0.85rem;
+      padding: 6px 0;
+    }
+
+    .hs-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 0.85rem;
+    }
+
+    .hs-row:last-child { border-bottom: none; }
+
+    .hs-rank { color: #e8792b; width: 24px; font-weight: bold; }
+    .hs-moves { color: #8aa4c8; }
+    .hs-time { color: #8aa4c8; }
+    .hs-new { color: #4cdf6b; font-size: 0.75rem; margin-left: 6px; }
+
+    /* Win overlay */
     .win-message {
       display: none;
       position: fixed;
@@ -119,45 +175,54 @@
       justify-content: center;
       flex-direction: column;
       z-index: 100;
-      animation: fadeIn 0.5s;
+      animation: fadeIn 0.4s;
+      padding: 20px;
     }
 
     .win-message.show { display: flex; }
 
     .win-message h2 {
-      font-size: 3rem;
+      font-size: clamp(2rem, 8vw, 3rem);
       color: #e8792b;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
+      text-align: center;
     }
 
     .win-message p {
-      font-size: 1.2rem;
+      font-size: clamp(1rem, 4vw, 1.2rem);
       color: #8aa4c8;
-      margin-bottom: 24px;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .win-message .new-record {
+      color: #4cdf6b;
+      font-weight: bold;
+      font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+      margin-bottom: 20px;
     }
 
     .win-message button {
       background: linear-gradient(135deg, #e8792b, #d35f10);
       color: #fff;
       border: none;
-      padding: 14px 36px;
+      padding: 12px 32px;
       border-radius: 8px;
-      font-size: 1.1rem;
+      font-size: 1rem;
       cursor: pointer;
       transition: transform 0.2s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     .win-message button:hover { transform: scale(1.05); }
 
-    .preview-toggle {
-      margin-top: 16px;
-      opacity: 0.6;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: opacity 0.2s;
+    .preview-hint {
+      margin-top: 12px;
+      opacity: 0.5;
+      font-size: clamp(0.75rem, 2.5vw, 0.85rem);
+      text-align: center;
     }
-
-    .preview-toggle:hover { opacity: 1; }
 
     #preview-image {
       display: none;
@@ -175,11 +240,6 @@
       from { opacity: 0; }
       to { opacity: 1; }
     }
-
-    @media (max-width: 500px) {
-      h1 { font-size: 1.4rem; }
-      .stats { gap: 16px; font-size: 0.85rem; }
-    }
   </style>
 </head>
 <body>
@@ -193,32 +253,47 @@
       <option value="4" selected>4 x 4</option>
       <option value="5">5 x 5</option>
     </select>
-    <button onclick="shuffle()">Shuffle</button>
-    <button onclick="togglePreview()">Preview</button>
+    <button id="btn-shuffle">Shuffle</button>
+    <button id="btn-preview">Preview</button>
   </div>
 
   <div class="stats">
     <div><span>Moves: </span><strong id="move-count">0</strong></div>
     <div><span>Time: </span><strong id="timer">0:00</strong></div>
+    <div><span>Best: </span><strong id="best-moves">--</strong></div>
   </div>
 
-  <div id="puzzle-container">
-    <img id="preview-image" />
+  <div id="puzzle-wrapper">
+    <div id="puzzle-container">
+      <img id="preview-image" alt="Preview" />
+    </div>
   </div>
 
-  <p class="preview-toggle" onclick="togglePreview()">Hold &ldquo;Preview&rdquo; to see the target image</p>
+  <p class="preview-hint">Tap &ldquo;Preview&rdquo; to see the target image</p>
+
+  <div class="highscores" id="highscores">
+    <h3>High Scores</h3>
+    <div id="hs-list"></div>
+  </div>
 
   <div class="win-message" id="win-message">
     <h2>Congratulations!</h2>
     <p id="win-stats"></p>
-    <button onclick="closeWin()">Play Again</button>
+    <p class="new-record" id="new-record" style="display:none">New High Score!</p>
+    <button id="btn-play-again">Play Again</button>
   </div>
 
-  <!-- Hidden canvas for rendering the logo -->
   <canvas id="logo-canvas" style="display:none;"></canvas>
 
   <script>
-    const PUZZLE_SIZE = 400;
+    // --- Responsive puzzle size ---
+    function getPuzzleSize() {
+      const maxWidth = Math.min(window.innerWidth - 40, 400);
+      const maxHeight = window.innerHeight - 320;
+      return Math.max(200, Math.min(maxWidth, maxHeight));
+    }
+
+    let puzzleSize = getPuzzleSize();
     let gridSize = 4;
     let tiles = [];
     let emptyIndex;
@@ -228,14 +303,61 @@
     let logoDataUrl = null;
     let gameStarted = false;
 
-    // Draw the Amexio logo on a canvas and return as data URL
+    // --- High Scores (localStorage) ---
+    function getScores() {
+      try {
+        return JSON.parse(localStorage.getItem('amexio-shuffle-scores') || '{}');
+      } catch { return {}; }
+    }
+
+    function saveScore(grid, moveCount, time) {
+      const all = getScores();
+      const key = grid + 'x' + grid;
+      if (!all[key]) all[key] = [];
+      const entry = { moves: moveCount, time, date: Date.now() };
+      all[key].push(entry);
+      all[key].sort((a, b) => a.moves - b.moves || a.time - b.time);
+      all[key] = all[key].slice(0, 5); // keep top 5
+      localStorage.setItem('amexio-shuffle-scores', JSON.stringify(all));
+      return all[key].findIndex(e => e.date === entry.date);
+    }
+
+    function renderHighScores(highlightIndex) {
+      const all = getScores();
+      const key = gridSize + 'x' + gridSize;
+      const scores = all[key] || [];
+      const list = document.getElementById('hs-list');
+
+      // Update best moves in stats bar
+      const bestEl = document.getElementById('best-moves');
+      bestEl.textContent = scores.length > 0 ? scores[0].moves : '--';
+
+      if (scores.length === 0) {
+        list.innerHTML = '<div class="highscores-empty">No scores yet for ' + key + '. Solve the puzzle!</div>';
+        return;
+      }
+
+      list.innerHTML = scores.map((s, i) => {
+        const m = Math.floor(s.time / 60);
+        const sec = s.time % 60;
+        const timeStr = m + ':' + (sec < 10 ? '0' : '') + sec;
+        const isNew = i === highlightIndex;
+        return `<div class="hs-row">
+          <span class="hs-rank">#${i + 1}</span>
+          <span class="hs-moves">${s.moves} moves</span>
+          <span class="hs-time">${timeStr}</span>
+          ${isNew ? '<span class="hs-new">NEW</span>' : ''}
+        </div>`;
+      }).join('');
+    }
+
+    // --- Logo rendering ---
     function renderLogo(size) {
       const canvas = document.getElementById('logo-canvas');
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext('2d');
 
-      // Background
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, size, size);
 
@@ -243,26 +365,22 @@
       const cy = size / 2;
       const radius = size * 0.42;
 
-      // Outer circle - dark blue
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.strokeStyle = '#1b3a5c';
       ctx.lineWidth = size * 0.06;
       ctx.stroke();
 
-      // Inner circle fill (white)
       ctx.beginPath();
       ctx.arc(cx, cy, radius - size * 0.03, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
 
-      // Draw the X shape - orange
       const xSize = radius * 0.65;
-
       ctx.save();
       ctx.translate(cx, cy);
 
-      // Left arm of X (top-left to bottom-right)
+      // Left arm (orange, top-left to bottom-right)
       ctx.beginPath();
       ctx.moveTo(-xSize * 0.85, -xSize * 0.75);
       ctx.lineTo(-xSize * 0.55, -xSize * 0.75);
@@ -272,7 +390,7 @@
       ctx.fillStyle = '#e8792b';
       ctx.fill();
 
-      // Right arm of X (top-right to bottom-left)
+      // Right arm (blue, top-right to bottom-left)
       ctx.beginPath();
       ctx.moveTo(xSize * 0.85, -xSize * 0.75);
       ctx.lineTo(xSize * 0.55, -xSize * 0.75);
@@ -282,8 +400,7 @@
       ctx.fillStyle = '#1b3a5c';
       ctx.fill();
 
-      // Draw the orange arm on top where it crosses in front
-      // Top-right part of left arm
+      // Orange crossover (top-right portion)
       ctx.beginPath();
       ctx.moveTo(-xSize * 0.15, -xSize * 0.15);
       ctx.lineTo(xSize * 0.85, xSize * 0.75);
@@ -293,7 +410,7 @@
       ctx.fillStyle = '#e8792b';
       ctx.fill();
 
-      // Bottom-left part of left arm
+      // Orange crossover (bottom-left portion)
       ctx.beginPath();
       ctx.moveTo(-xSize * 0.85, -xSize * 0.75);
       ctx.lineTo(-xSize * 0.55, -xSize * 0.75);
@@ -304,26 +421,26 @@
       ctx.fill();
 
       ctx.restore();
-
       return canvas.toDataURL();
     }
 
+    // --- Puzzle logic ---
     function init() {
       gridSize = parseInt(document.getElementById('grid-size').value);
-      const container = document.getElementById('puzzle-container');
-      container.style.width = PUZZLE_SIZE + 'px';
-      container.style.height = PUZZLE_SIZE + 'px';
+      puzzleSize = getPuzzleSize();
 
-      logoDataUrl = renderLogo(PUZZLE_SIZE);
+      const container = document.getElementById('puzzle-container');
+      container.style.width = puzzleSize + 'px';
+      container.style.height = puzzleSize + 'px';
+
+      // Render logo at higher res for sharpness, display at puzzleSize
+      logoDataUrl = renderLogo(800);
       document.getElementById('preview-image').src = logoDataUrl;
 
-      // Create solved state
       const total = gridSize * gridSize;
       tiles = [];
-      for (let i = 0; i < total - 1; i++) {
-        tiles.push(i);
-      }
-      tiles.push(-1); // empty tile
+      for (let i = 0; i < total - 1; i++) tiles.push(i);
+      tiles.push(-1);
       emptyIndex = total - 1;
 
       moves = 0;
@@ -334,14 +451,14 @@
 
       renderTiles();
       shuffle();
+      renderHighScores(-1);
     }
 
     function renderTiles() {
       const container = document.getElementById('puzzle-container');
-      // Remove old tiles
       container.querySelectorAll('.tile').forEach(t => t.remove());
 
-      const tileSize = PUZZLE_SIZE / gridSize;
+      const tileSize = puzzleSize / gridSize;
       const total = gridSize * gridSize;
 
       for (let i = 0; i < total; i++) {
@@ -359,9 +476,11 @@
           const origRow = Math.floor(tiles[i] / gridSize);
           const origCol = tiles[i] % gridSize;
           tile.style.backgroundImage = `url(${logoDataUrl})`;
-          tile.style.backgroundSize = `${PUZZLE_SIZE}px ${PUZZLE_SIZE}px`;
+          tile.style.backgroundSize = `${puzzleSize}px ${puzzleSize}px`;
           tile.style.backgroundPosition = `-${origCol * tileSize}px -${origRow * tileSize}px`;
           tile.dataset.index = i;
+
+          // Click / tap
           tile.addEventListener('click', () => moveTile(i));
         }
 
@@ -375,13 +494,9 @@
 
       if (!gameStarted) {
         gameStarted = true;
-        timerInterval = setInterval(() => {
-          seconds++;
-          updateStats();
-        }, 1000);
+        timerInterval = setInterval(() => { seconds++; updateStats(); }, 1000);
       }
 
-      // Swap
       tiles[emptyIndex] = tiles[index];
       tiles[index] = -1;
       emptyIndex = index;
@@ -398,12 +513,12 @@
     function getNeighbors(index) {
       const row = Math.floor(index / gridSize);
       const col = index % gridSize;
-      const neighbors = [];
-      if (row > 0) neighbors.push(index - gridSize);
-      if (row < gridSize - 1) neighbors.push(index + gridSize);
-      if (col > 0) neighbors.push(index - 1);
-      if (col < gridSize - 1) neighbors.push(index + 1);
-      return neighbors;
+      const n = [];
+      if (row > 0) n.push(index - gridSize);
+      if (row < gridSize - 1) n.push(index + gridSize);
+      if (col > 0) n.push(index - 1);
+      if (col < gridSize - 1) n.push(index + 1);
+      return n;
     }
 
     function shuffle() {
@@ -413,22 +528,19 @@
       gameStarted = false;
       updateStats();
 
-      // Perform random valid moves to ensure solvability
       const shuffleMoves = gridSize * gridSize * 40;
       for (let i = 0; i < shuffleMoves; i++) {
         const neighbors = getNeighbors(emptyIndex);
-        const randomNeighbor = neighbors[Math.floor(Math.random() * neighbors.length)];
-        tiles[emptyIndex] = tiles[randomNeighbor];
-        tiles[randomNeighbor] = -1;
-        emptyIndex = randomNeighbor;
+        const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+        tiles[emptyIndex] = tiles[pick];
+        tiles[pick] = -1;
+        emptyIndex = pick;
       }
-
       renderTiles();
     }
 
     function checkWin() {
-      const total = gridSize * gridSize;
-      for (let i = 0; i < total - 1; i++) {
+      for (let i = 0; i < gridSize * gridSize - 1; i++) {
         if (tiles[i] !== i) return false;
       }
       return true;
@@ -441,12 +553,22 @@
       document.getElementById('timer').textContent = m + ':' + (s < 10 ? '0' : '') + s;
     }
 
+    function formatTime(t) {
+      const m = Math.floor(t / 60);
+      const s = t % 60;
+      return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
     function showWin() {
-      const m = Math.floor(seconds / 60);
-      const s = seconds % 60;
       document.getElementById('win-stats').textContent =
-        `Solved in ${moves} moves and ${m}:${s < 10 ? '0' : ''}${s}!`;
+        `Solved in ${moves} moves and ${formatTime(seconds)}!`;
+
+      const rank = saveScore(gridSize, moves, seconds);
+      const recordEl = document.getElementById('new-record');
+      recordEl.style.display = rank === 0 ? 'block' : 'none';
+
       document.getElementById('win-message').classList.add('show');
+      renderHighScores(rank);
     }
 
     function closeWin() {
@@ -459,32 +581,79 @@
       preview.style.display = preview.style.display === 'block' ? 'none' : 'block';
     }
 
+    // --- Event listeners ---
     document.getElementById('grid-size').addEventListener('change', init);
+    document.getElementById('btn-shuffle').addEventListener('click', shuffle);
+    document.getElementById('btn-preview').addEventListener('click', togglePreview);
+    document.getElementById('btn-play-again').addEventListener('click', closeWin);
+
+    // Swipe support on puzzle
+    (function() {
+      const container = document.getElementById('puzzle-container');
+      let startX, startY;
+
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchend', (e) => {
+        if (startX === undefined) return;
+        const touch = e.changedTouches[0];
+        const dx = touch.clientX - startX;
+        const dy = touch.clientY - startY;
+        const absDx = Math.abs(dx);
+        const absDy = Math.abs(dy);
+
+        // Minimum swipe distance
+        if (Math.max(absDx, absDy) < 20) return;
+
+        const emptyRow = Math.floor(emptyIndex / gridSize);
+        const emptyCol = emptyIndex % gridSize;
+        let target = -1;
+
+        if (absDx > absDy) {
+          // Horizontal swipe
+          if (dx > 0 && emptyCol > 0) target = emptyIndex - 1;       // swipe right -> move left tile
+          else if (dx < 0 && emptyCol < gridSize - 1) target = emptyIndex + 1; // swipe left -> move right tile
+        } else {
+          // Vertical swipe
+          if (dy > 0 && emptyRow > 0) target = emptyIndex - gridSize;  // swipe down -> move top tile
+          else if (dy < 0 && emptyRow < gridSize - 1) target = emptyIndex + gridSize; // swipe up -> move bottom tile
+        }
+
+        if (target >= 0) moveTile(target);
+        startX = startY = undefined;
+      }, { passive: true });
+    })();
 
     // Keyboard support
     document.addEventListener('keydown', (e) => {
-      let targetIndex = -1;
+      let target = -1;
       const emptyRow = Math.floor(emptyIndex / gridSize);
       const emptyCol = emptyIndex % gridSize;
 
       switch (e.key) {
-        case 'ArrowUp':
-          if (emptyRow < gridSize - 1) targetIndex = emptyIndex + gridSize;
-          break;
-        case 'ArrowDown':
-          if (emptyRow > 0) targetIndex = emptyIndex - gridSize;
-          break;
-        case 'ArrowLeft':
-          if (emptyCol < gridSize - 1) targetIndex = emptyIndex + 1;
-          break;
-        case 'ArrowRight':
-          if (emptyCol > 0) targetIndex = emptyIndex - 1;
-          break;
+        case 'ArrowUp':    if (emptyRow < gridSize - 1) target = emptyIndex + gridSize; break;
+        case 'ArrowDown':  if (emptyRow > 0) target = emptyIndex - gridSize; break;
+        case 'ArrowLeft':  if (emptyCol < gridSize - 1) target = emptyIndex + 1; break;
+        case 'ArrowRight': if (emptyCol > 0) target = emptyIndex - 1; break;
       }
 
-      if (targetIndex >= 0) {
-        e.preventDefault();
-        moveTile(targetIndex);
+      if (target >= 0) { e.preventDefault(); moveTile(target); }
+    });
+
+    // Responsive resize
+    window.addEventListener('resize', () => {
+      const newSize = getPuzzleSize();
+      if (newSize !== puzzleSize) {
+        puzzleSize = newSize;
+        const container = document.getElementById('puzzle-container');
+        container.style.width = puzzleSize + 'px';
+        container.style.height = puzzleSize + 'px';
+        renderTiles();
       }
     });
 
